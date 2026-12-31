@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_retail_regression",
+  "source_file": "SAS PROJECT_RETAIL.sas",
+  "source_blob_sha": "7626d0d3eba20deed89e305f552c26c5a1f8d13a",
+  "source_commit": "d1f107398af64ab67b03b5013a25545ba2c19d5c",
+  "notes": "Retail sales regression script (PROC MEANS, five PROC REG models, PROC TRANSREG BoxCox). Excel PROC IMPORT and SAS Studio web_* macro calls replaced by a 30-row inline sample with the same columns; analysis steps unchanged."
+}

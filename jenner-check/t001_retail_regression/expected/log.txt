@@ -1,0 +1,146 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /* Sample data standing in for Project 04_Retail Analysis_Dataset.xlsx (same columns used by the analysis) */
+5          DATA WORK.RETAIL;
+6            INPUT Sales Quantity Profit Discount Shipping_Cost;
+7            DATALINES;
+38         ;
+39         RUN;
+
+NOTE: The data set WORK.RETAIL has 30 observations and 5 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+40
+41         PROC CONTENTS DATA=WORK.RETAIL;
+42         RUN;
+NOTE: PROCEDURE CONTENTS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+43
+44         /* A NEW VARIABLE NAMED TOTAL_SALES HAS TO BE CREATED.
+45         AS THE GIVEN DATASET HAS NO PROVISION TO MEASURE THE TOTAL SALE OF EACH PRODUCT.
+46                Total_Sales = Sales*Quantity is being created*/
+47
+48         proc sql;
+49         create table RETAIL_CHANGED as
+50         	select *, Sales*Quantity as Total_Sales from RETAIL;
+NOTE: Table WORK.RETAIL_CHANGED created, with 30 rows and 6 columns.
+51         	quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+52
+53
+54         /* TO GET DESCRIPTIVE STATISTICS */
+55         Proc Means data=RETAIL_CHANGED;
+56         run;
+NOTE: There were 30 observations read from the data set WORK.RETAIL_CHANGED.
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+57
+58
+59         /* CHECHKING SIGNIFICANCE OF INDIVIDUAL VARIABLE WITH TOTAL_SALES*/
+60         proc reg data=RETAIL_CHANGED;
+61         	model Total_Sales = Quantity; /*Checking the suitability of variable quatity*/
+62         	var Total_Sales;
+63         	Run;
+64
+65         /*It can be seen that hypothesis testing shows positive correlation with 42% predictability.
+66         Implies Quantity is a significant variable.*/
+67
+68         /*Checking the suitability of variable PROFIT.*/
+69         proc reg data=RETAIL_CHANGED;
+NOTE: PROCEDURE REG used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+70         	model Total_Sales = Profit; /*Checking the suitability of variable Profit*/
+71         	var Total_Sales;
+72         	Run;
+73         /* hypothesis testing shows positive correlation with 30% predictability.
+74          Pr value (<0.05) satisfied to negate the null hypothesis.
+75         Implies Profit is a significant variable with linear relation with Total_Sales.
+76         Also notice Coefficient of Variance which is higher at 45%*/
+77
+78         /*Checking the suitability of variable DISCOUNT.*/
+79         proc reg data=RETAIL_CHANGED;
+NOTE: PROCEDURE REG used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+80         	model Total_Sales = Discount;
+81         	var Total_Sales;
+82         	Run;
+83         /*The t-test data shows that there is no significant correlation with this variable to
+84         the value of Dependant variable.
+85         The p-value of 0.84 is way above 0.05.
+86         R-Square data shows no predictability too with a poor value of .0014%.
+87         Hence Discount is not a suitable variable for regression analysis.*/
+88
+89         /*CHECKING Multivariate Regression Analysis*/
+90         proc reg data=RETAIL_CHANGED;
+NOTE: PROCEDURE REG used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+91         	model Total_Sales = Quantity Profit Shipping_Cost;
+92         	var Total_Sales;
+93         	Run;
+94         /*The assumption for performing regression analysis SHOWS THAT VARIABLES are not independent of each other.
+95         Shipping cost and Profit have a direct discernible relation here hence any one would suffice in predicting the variability with Total_Sales.
+96         Rest variables have good positive correlation with R^2 value boosted to over 88%*/
+97
+98         /* Performing Regression WITHOUT Shipping_Cost*/
+99         proc reg data=RETAIL_CHANGED;
+NOTE: PROCEDURE REG used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+100        	model Total_Sales = Quantity Profit;
+101        	var Total_Sales;
+102        	Run;
+103
+104        /*1.  The R^2 88% IS VERY GOOD.
+105        2. MEANS approximately 88% of the variation of Total_Sales is explained by the independent variables.
+106        3. Based on t-test , the Pr-values for Quantity and Profit < 0.05
+107        indicating sufficient evidence for predicting the Total_Sales.
+108        4. This shows that increase in 1 quantity of product would raise the total sales by around $166
+109        and increase in profit by $1 would have meant sales would go up by $4.1.*/
+110
+111
+112        /*The histogram and quantile plots show a healthy model.
+113        Performing BoxCox test to validate our model*/
+114
+115        ODS GRAPHICS ON;
+116         PROC TRANSREG DATA = RETAIL_CHANGED TEST;
+NOTE: PROCEDURE REG used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: ODS Graphics is ON (format=SVG).
+117         MODEL BOXCOX(Total_Sales) = IDENTITY(Quantity Profit: );
+118         RUN;
+NOTE: PROCEDURE TRANSREG used (Total process time):
+      real time           0.05 seconds
+      cpu time            0.05 seconds
+      
+
+119        ODS GRAPHICS OFF;
+NOTE: ODS Graphics is OFF.
